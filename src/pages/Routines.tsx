@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Clock, Lightbulb, Plus, Radar, Sun, Trash2 } from 'lucide-react'
 import { deleteAutomation, getAutomations, toggleAutomation } from '../api/automations'
 import type { Automation } from '../types/automation'
+import Switch from '../components/Switch'
 
 const TRIGGER_ICONS = {
   time: Clock,
@@ -65,22 +66,22 @@ export default function Routines() {
   }
 
   return (
-    <div className="flex flex-col h-full overflow-hidden">
-      <header className="px-8 pt-8 pb-6 shrink-0 flex items-center justify-between">
+    <div className="flex flex-col md:h-full md:overflow-hidden">
+      <header className="px-4 md:px-8 pt-8 pb-6 shrink-0 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-white">Automatisations</h1>
           <p className="text-sm text-text-secondary mt-1">Automatisez vos lumières</p>
         </div>
         <Link
           to="/routines/new"
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-accent-orange text-white text-sm font-semibold hover:bg-accent-orange-dark transition-all"
+          className="flex items-center gap-2 px-4 min-h-[44px] rounded-xl bg-accent-orange text-white text-sm font-semibold hover:bg-accent-orange-dark transition-all"
         >
           <Plus size={16} />
           Nouvelle automatisation
         </Link>
       </header>
 
-      <div className="flex-1 overflow-y-auto px-8 pb-8 flex flex-col gap-3 max-w-2xl">
+      <div className="md:flex-1 md:overflow-y-auto px-4 md:px-8 pb-8 flex flex-col gap-3 max-w-2xl">
         {error && <p className="text-sm text-red-400">{error}</p>}
         {!loading && !error && automations.length === 0 && (
           <p className="text-sm text-text-secondary">Aucune automatisation pour l'instant.</p>
@@ -88,33 +89,30 @@ export default function Routines() {
         {automations.map((automation) => {
           const Icon = TRIGGER_ICONS[automation.trigger.type]
           return (
-            <div key={automation.id} className="bg-bg-card rounded-2xl p-5 flex items-center gap-4">
+            <div key={automation.id} className="bg-bg-card rounded-2xl p-4 md:p-5 flex items-center gap-2 md:gap-4">
               <Link
                 to={`/routines/${automation.id}`}
-                className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-accent-orange/20"
+                aria-label={`Modifier ${automation.name}`}
+                className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 bg-accent-orange/20"
               >
                 <Icon size={18} className="text-accent-orange" />
               </Link>
               <Link to={`/routines/${automation.id}`} className="flex-1 min-w-0">
-                <p className="font-semibold text-white truncate">{automation.name}</p>
+                <p className="font-semibold text-white break-words line-clamp-2">{automation.name}</p>
                 <p className="text-xs text-text-secondary mt-0.5">{describeTrigger(automation)}</p>
               </Link>
               <button
                 onClick={() => handleDelete(automation.id)}
-                className="text-text-secondary hover:text-red-400 transition-colors shrink-0"
+                aria-label={`Supprimer ${automation.name}`}
+                className="w-11 h-11 flex items-center justify-center text-text-secondary hover:text-red-400 transition-colors shrink-0"
               >
                 <Trash2 size={16} />
               </button>
-              <button
-                onClick={() => handleToggle(automation.id)}
-                className="relative w-11 h-6 rounded-full transition-all shrink-0"
-                style={{ background: automation.enabled ? '#FFB347' : '#2E2E3F' }}
-              >
-                <span
-                  className="absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all"
-                  style={{ left: automation.enabled ? 'calc(100% - 20px)' : '4px' }}
-                />
-              </button>
+              <Switch
+                checked={automation.enabled}
+                onChange={() => handleToggle(automation.id)}
+                label={`Activer ${automation.name}`}
+              />
             </div>
           )
         })}

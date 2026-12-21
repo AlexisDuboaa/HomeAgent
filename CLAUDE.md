@@ -11,9 +11,10 @@ npm run build     # tsc + vite build
 npm run preview   # preview production build
 npm run lint      # eslint
 npm run format    # prettier --write
+npm run test:e2e  # Playwright (Chromium + WebKit), network fully mocked
 ```
 
-No test suite is currently configured.
+E2E tests live in `e2e/` and never touch a real bridge (`e2e/mock.ts`). First run: `npx playwright install chromium webkit`.
 
 ## Architecture
 
@@ -38,10 +39,11 @@ No test suite is currently configured.
 | `/scenes`    | Scenes grouped by room                                                                     |
 | `/rooms`     | All rooms                                                                                  |
 | `/rooms/:id` | Room detail — per-room stats, individual light cards, group brightness slider, room scenes |
+| `/more`      | Mobile "Plus" menu → Lampes, Routines, Réglages (bottom nav < 768 px; sidebar ≥ 768 px) |
 | `/routines`  | Placeholder (Hue schedules API not yet implemented)                                        |
 | `/settings`  | Bridge IP/username config, reset                                                           |
 
-`RoomCard` navigates to `/rooms/:id` by default (no `onClick` prop required).
+`RoomCard` is a link to `/rooms/:id` plus a separate on/off switch (opening a room and toggling it are distinct actions).
 
 ### Tailwind design tokens
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, AlertCircle, CheckCircle, Plus, Trash2 } from 'lucide-react'
 import { useHue } from '../context/HueContext'
 import {
@@ -119,24 +119,24 @@ export default function AutomationForm() {
   }
 
   return (
-    <div className="flex flex-col h-full overflow-hidden">
-      <header className="px-8 pt-7 pb-5 shrink-0">
-        <button
-          onClick={() => navigate('/routines')}
-          className="flex items-center gap-2 text-text-secondary hover:text-white transition-colors mb-5 text-sm"
+    <div className="flex flex-col md:h-full md:overflow-hidden">
+      <header className="px-4 md:px-8 pt-7 pb-5 shrink-0">
+        <Link
+          to="/routines"
+          className="inline-flex items-center gap-2 min-h-[44px] text-text-secondary hover:text-white transition-colors mb-2 text-sm"
         >
-          <ArrowLeft size={16} />
-          Retour
-        </button>
+          <ArrowLeft size={16} aria-hidden="true" />
+          Routines
+        </Link>
         <h1 className="text-2xl font-bold text-white">
           {isEditing ? "Modifier l'automatisation" : 'Nouvelle automatisation'}
         </h1>
       </header>
 
-      <div className="flex-1 overflow-y-auto px-8 pb-8 flex flex-col gap-6 max-w-2xl">
+      <div className="md:flex-1 md:overflow-y-auto px-4 md:px-8 pb-8 flex flex-col gap-6 max-w-2xl">
         {error && <p className="text-sm text-red-400">{error}</p>}
 
-        <section className="bg-bg-card rounded-2xl p-6 flex flex-col gap-4">
+        <section className="bg-bg-card rounded-2xl p-4 md:p-6 flex flex-col gap-4">
           <label className="text-xs font-medium text-text-secondary">Nom</label>
           <input
             type="text"
@@ -147,7 +147,7 @@ export default function AutomationForm() {
           />
         </section>
 
-        <section className="bg-bg-card rounded-2xl p-6 flex flex-col gap-4">
+        <section className="bg-bg-card rounded-2xl p-4 md:p-6 flex flex-col gap-4">
           <h2 className="font-semibold text-white">Déclencheur</h2>
           <select
             value={trigger.type}
@@ -171,7 +171,7 @@ export default function AutomationForm() {
 
           {trigger.type === 'time' && (
             <div className="flex flex-col gap-3">
-              <div className="flex gap-3">
+              <div className="flex flex-wrap gap-3">
                 <input
                   type="number"
                   min={0}
@@ -189,13 +189,13 @@ export default function AutomationForm() {
                   className="w-20 bg-bg-primary border border-white/10 rounded-xl px-3 py-2 text-white text-sm outline-none focus:border-accent-orange"
                 />
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 {DAYS.map((label, day) => (
                   <button
                     key={label}
                     type="button"
                     onClick={() => toggleDay(day)}
-                    className={`w-9 h-9 rounded-lg text-xs font-medium transition-all ${
+                    className={`w-11 h-11 md:w-9 md:h-9 rounded-lg text-xs font-medium transition-all ${
                       trigger.days.includes(day)
                         ? 'bg-accent-orange text-white'
                         : 'bg-bg-primary text-text-secondary'
@@ -210,7 +210,7 @@ export default function AutomationForm() {
           )}
 
           {trigger.type === 'sun' && (
-            <div className="flex gap-3 items-center">
+            <div className="flex flex-wrap gap-3 items-center">
               <select
                 value={trigger.event}
                 onChange={(e) =>
@@ -233,7 +233,7 @@ export default function AutomationForm() {
 
           {trigger.type === 'sensor' && (
             <div className="flex flex-col gap-3">
-              <div className="flex gap-3">
+              <div className="flex flex-wrap gap-3">
                 <select
                   value={trigger.sensorId}
                   onChange={(e) => {
@@ -271,7 +271,7 @@ export default function AutomationForm() {
                 </select>
               </div>
               {sensors.find((s) => s.id === trigger.sensorId)?.type === 'ZLLLightLevel' && (
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs text-text-secondary shrink-0">Seuil</span>
                   <input
                     type="number"
@@ -296,7 +296,7 @@ export default function AutomationForm() {
           )}
 
           {trigger.type === 'light_state' && (
-            <div className="flex gap-3">
+            <div className="flex flex-wrap gap-3">
               <select
                 value={trigger.targetKind}
                 onChange={(e) =>
@@ -331,13 +331,13 @@ export default function AutomationForm() {
           )}
         </section>
 
-        <section className="bg-bg-card rounded-2xl p-6 flex flex-col gap-4">
+        <section className="bg-bg-card rounded-2xl p-4 md:p-6 flex flex-col gap-4">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold text-white">Conditions (optionnel)</h2>
             <button
               type="button"
               onClick={() => setConditions([...conditions, defaultCondition()])}
-              className="flex items-center gap-1 text-xs text-accent-orange hover:underline"
+              className="flex items-center gap-1 min-h-[44px] text-xs text-accent-orange hover:underline"
             >
               <Plus size={14} />
               Ajouter
@@ -345,7 +345,7 @@ export default function AutomationForm() {
           </div>
           {conditions.map((condition, index) => (
             <div key={index} className="flex flex-col gap-2">
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <select
                   value={condition.type}
                   onChange={(e) => {
@@ -511,14 +511,15 @@ export default function AutomationForm() {
                 <button
                   type="button"
                   onClick={() => setConditions(conditions.filter((_, i) => i !== index))}
-                  className="text-text-secondary hover:text-red-400 transition-colors"
+                  aria-label="Supprimer la condition"
+                  className="w-11 h-11 flex items-center justify-center text-text-secondary hover:text-red-400 transition-colors"
                 >
                   <Trash2 size={16} />
                 </button>
               </div>
               {condition.type === 'sensor_state' &&
                 sensors.find((s) => s.id === condition.sensorId)?.type === 'ZLLLightLevel' && (
-                  <div className="flex items-center gap-2 pl-1">
+                  <div className="flex flex-wrap items-center gap-2 pl-1">
                     <span className="text-xs text-text-secondary shrink-0">Seuil</span>
                     <input
                       type="number"
@@ -545,20 +546,20 @@ export default function AutomationForm() {
           ))}
         </section>
 
-        <section className="bg-bg-card rounded-2xl p-6 flex flex-col gap-4">
+        <section className="bg-bg-card rounded-2xl p-4 md:p-6 flex flex-col gap-4">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold text-white">Actions</h2>
             <button
               type="button"
               onClick={() => setActions([...actions, defaultAction()])}
-              className="flex items-center gap-1 text-xs text-accent-orange hover:underline"
+              className="flex items-center gap-1 min-h-[44px] text-xs text-accent-orange hover:underline"
             >
               <Plus size={14} />
               Ajouter
             </button>
           </div>
           {actions.map((action, index) => (
-            <div key={index} className="flex items-center gap-3">
+            <div key={index} className="flex flex-wrap items-center gap-3">
               <select
                 value={action.type}
                 onChange={(e) => {
@@ -656,7 +657,8 @@ export default function AutomationForm() {
               <button
                 type="button"
                 onClick={() => setActions(actions.filter((_, i) => i !== index))}
-                className="text-text-secondary hover:text-red-400 transition-colors"
+                aria-label="Supprimer l'action"
+                className="w-11 h-11 flex items-center justify-center text-text-secondary hover:text-red-400 transition-colors"
               >
                 <Trash2 size={16} />
               </button>
@@ -665,7 +667,7 @@ export default function AutomationForm() {
         </section>
 
         {isEditing && (
-          <section className="bg-bg-card rounded-2xl p-6 flex flex-col gap-4">
+          <section className="bg-bg-card rounded-2xl p-4 md:p-6 flex flex-col gap-4">
             <h2 className="font-semibold text-white">Historique des exécutions</h2>
             {history.length === 0 ? (
               <p className="text-sm text-text-secondary">Aucune exécution pour l'instant.</p>
@@ -711,7 +713,7 @@ export default function AutomationForm() {
           <button
             onClick={handleSave}
             disabled={saving}
-            className="px-5 py-2.5 rounded-xl bg-accent-orange text-white text-sm font-semibold hover:bg-accent-orange-dark transition-all disabled:opacity-50"
+            className="px-5 min-h-[44px] rounded-xl bg-accent-orange text-white text-sm font-semibold hover:bg-accent-orange-dark transition-all disabled:opacity-50"
           >
             {saving ? 'Enregistrement...' : 'Enregistrer'}
           </button>

@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useMemo } from 'react'
+import { useParams, Link } from 'react-router-dom'
 import { ArrowLeft, Lightbulb, Sparkles, SlidersHorizontal, Power } from 'lucide-react'
 import { useHue } from '../context/HueContext'
 import LightCard from '../components/LightCard'
 import SceneCard from '../components/SceneCard'
+import BrightnessSlider from '../components/BrightnessSlider'
+import type { HueGroup } from '../types/hue'
 import { briToPercent, percentToBri } from '../api/hue'
 
 const ROOM_ICONS: Record<string, string> = {
@@ -19,21 +21,57 @@ const ROOM_ICONS: Record<string, string> = {
   Terrace: '☀️',
 }
 
+function BackToRooms() {
+  return (
+    <Link
+      to="/rooms"
+      className="inline-flex items-center gap-2 min-h-[44px] text-text-secondary hover:text-white transition-colors text-sm"
+    >
+      <ArrowLeft size={16} aria-hidden="true" />
+      Pièces
+    </Link>
+  )
+}
+
 export default function RoomDetail() {
   const { id } = useParams<{ id: string }>()
-  const navigate = useNavigate()
-  const { groups, lights, scenes, toggleGroup, updateGroup } = useHue()
+  const { groups, error } = useHue()
+  const group = groups.find((g) => g.id === id)
 
-  const group = useMemo(() => groups.find((g) => g.id === id), [groups, id])
-  const roomLights = useMemo(() => lights.filter((l) => l.roomId === id), [lights, id])
+  if (!group) {
+    // Lien direct : les pièces ne sont pas encore chargées tant que le premier sondage n'a pas abouti.
+    const notLoadedYet = groups.length === 0 && !error
+    return (
+      <div className="flex flex-col items-center justify-center md:h-full min-h-[60vh] gap-4 px-4 text-center">
+        <p className="text-text-secondary">
+          {notLoadedYet
+            ? 'Chargement de la pièce…'
+            : groups.length === 0
+              ? 'Pont Hue injoignable.'
+              : 'Pièce introuvable.'}
+        </p>
+        <BackToRooms />
+      </div>
+    )
+  }
+
+  // key : l'état local du curseur ne doit jamais survivre à un changement de pièce.
+  return <RoomDetailContent key={group.id} group={group} />
+}
+
+function RoomDetailContent({ group }: { group: HueGroup }) {
+  const { lights, scenes, toggleGroup, updateGroup } = useHue()
+
+  const roomLights = useMemo(() => lights.filter((l) => l.roomId === group.id), [lights, group.id])
   const roomScenes = useMemo(
-    () => scenes.filter((s) => s.type === 'GroupScene' && s.group === id),
-    [scenes, id]
+    () => scenes.filter((s) => s.type === 'GroupScene' && s.group === group.id),
+    [scenes, group.id]
   )
   const activeLights = useMemo(
     () => roomLights.filter((l) => l.state.on && l.state.reachable),
     [roomLights]
   )
+  const offlineCount = roomLights.filter((l) => !l.state.reachable).length
   const avgBri = useMemo(() => {
     if (activeLights.length === 0) return 0
     return Math.round(
@@ -41,109 +79,107 @@ export default function RoomDetail() {
     )
   }, [activeLights])
 
-  const [groupBri, setGroupBri] = useState(avgBri)
-
-  if (!group) {
-    return (
-      <div className="flex flex-col items-center justify-center h-full gap-4">
-        <p className="text-text-secondary">Pièce introuvable.</p>
-        <button onClick={() => navigate(-1)} className="text-accent-orange hover:underline text-sm">
-          ← Retour
-        </button>
-      </div>
-    )
-  }
-
   const isAnyOn = group.state.any_on
   const icon = ROOM_ICONS[group.class ?? ''] ?? '💡'
 
-  const handleGroupBriChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setGroupBri(Number(e.target.value))
-  }
-
-  const handleGroupBriCommit = (e: React.SyntheticEvent<HTMLInputElement>) => {
-    const val = Number(e.currentTarget.value)
-    setGroupBri(val)
-    updateGroup(group.id, { bri: percentToBri(val), on: val > 0 })
-  }
-
   return (
-    <div className="flex flex-col h-full overflow-hidden">
-      {/* Header */}
-      <header className="px-8 pt-7 pb-5 shrink-0">
-        <button
-          onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-text-secondary hover:text-white transition-colors mb-5 text-sm"
-        >
-          <ArrowLeft size={16} />
-          Retour
-        </button>
+    <div className="flex flex-col md:h-full md:overflow-hidden">
+      {/* Header : nom + marche/arrêt, puis luminosité */}
+      <header className="px-4 md:px-8 pt-3 md:pt-5 pb-4 shrink-0">
+        <BackToRooms />
 
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 mt-2">
+          <div className="flex items-center gap-4 min-w-0 flex-1 basis-56">
             <div
-              className="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl shrink-0"
+              className="w-12 h-12 md:w-14 md:h-14 rounded-2xl flex items-center justify-center text-2xl md:text-3xl shrink-0"
               style={{ background: isAnyOn ? '#FFB34720' : '#2E2E3F' }}
+              aria-hidden="true"
             >
               {icon}
             </div>
-            <div>
-              <h1 className="text-2xl font-bold text-white">{group.name}</h1>
+            <div className="min-w-0">
+              <h1 className="text-xl md:text-2xl font-bold text-white break-words">{group.name}</h1>
               <p className="text-sm text-text-secondary mt-0.5">
-                {activeLights.length}/{roomLights.length} lampes actives
+                {isAnyOn ? 'Allumé' : 'Éteint'} · {activeLights.length}/{roomLights.length} lampes
+                actives
+                {offlineCount > 0 && ` · ${offlineCount} hors ligne`}
               </p>
             </div>
           </div>
 
-          {/* Global controls */}
-          <div className="flex items-center gap-3">
-            {/* All-on toggle */}
-            <button
-              onClick={() => toggleGroup(group.id, !isAnyOn)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
-                isAnyOn
-                  ? 'bg-accent-orange text-white'
-                  : 'bg-bg-card text-text-secondary hover:text-white'
-              }`}
-            >
-              <Power size={15} />
-              {isAnyOn ? 'Tout éteindre' : 'Tout allumer'}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => toggleGroup(group.id, !isAnyOn)}
+            className={`flex items-center justify-center gap-2 px-4 min-h-[44px] w-full sm:w-auto rounded-xl text-sm font-medium transition-all ${
+              isAnyOn
+                ? 'bg-accent-orange text-black'
+                : 'bg-bg-card text-text-secondary hover:text-white'
+            }`}
+          >
+            <Power size={15} aria-hidden="true" />
+            {isAnyOn ? 'Tout éteindre' : 'Tout allumer'}
+          </button>
         </div>
 
         {/* Group brightness bar */}
-        {isAnyOn && (
-          <div className="mt-6 bg-bg-card rounded-2xl p-5 flex items-center gap-5">
-            <SlidersHorizontal size={18} className="text-accent-orange shrink-0" />
-            <div className="flex-1 flex flex-col gap-2">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-white">Luminosité globale</span>
-                <span className="text-sm font-semibold text-accent-orange">{groupBri}%</span>
-              </div>
-              <input
-                type="range"
-                min={1}
-                max={100}
-                value={groupBri}
-                onChange={handleGroupBriChange}
-                onMouseUp={handleGroupBriCommit}
-                onTouchEnd={handleGroupBriCommit}
-                className="w-full"
-                style={{
-                  background: `linear-gradient(to right, #FFB347 ${groupBri}%, #2E2E3F ${groupBri}%)`,
-                }}
-              />
+        <div className="mt-4 bg-bg-card rounded-2xl px-4 md:px-5 py-3 flex items-center gap-4">
+          <SlidersHorizontal size={18} className="text-accent-orange shrink-0" aria-hidden="true" />
+          <div className="flex-1 min-w-0 flex flex-col">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-medium text-white">Luminosité de la pièce</span>
+              <span className="text-sm font-semibold text-accent-orange">
+                {isAnyOn ? `${avgBri} %` : 'Éteint'}
+              </span>
             </div>
+            <BrightnessSlider
+              value={isAnyOn ? Math.max(1, avgBri) : 1}
+              min={1}
+              disabled={!isAnyOn}
+              label={`Luminosité de la pièce ${group.name}`}
+              onCommit={(val) => updateGroup(group.id, { bri: percentToBri(val), on: val > 0 })}
+            />
           </div>
-        )}
+        </div>
       </header>
 
-      {/* Body */}
-      <div className="flex-1 overflow-y-auto px-8 pb-8">
-        <div className="flex gap-6">
-          {/* Left — Lampes */}
+      {/* Body : scènes d'abord sur téléphone, lampes ensuite */}
+      <div className="md:flex-1 md:overflow-y-auto px-4 md:px-8 pb-8">
+        <div className="flex flex-col md:flex-row gap-6">
+          {/* Scènes */}
+          <aside className="order-first md:order-last md:w-64 md:shrink-0 flex flex-col gap-3">
+            <div className="flex items-center gap-2">
+              <Sparkles size={16} className="text-accent-purple" aria-hidden="true" />
+              <h2 className="font-bold text-base text-white">Scènes</h2>
+            </div>
+            {roomScenes.length === 0 ? (
+              <p className="text-sm text-text-secondary">Aucune scène pour cette pièce.</p>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-2">
+                {roomScenes.map((scene) => (
+                  <SceneCard key={scene.id} scene={scene} group={group} />
+                ))}
+              </div>
+            )}
+          </aside>
+
+          {/* Lampes */}
           <div className="flex-1 min-w-0 flex flex-col gap-6">
+            <section>
+              <div className="flex items-center gap-2 mb-3">
+                <Lightbulb size={16} className="text-accent-orange" aria-hidden="true" />
+                <h2 className="font-bold text-base text-white">Lampes</h2>
+              </div>
+              {roomLights.length === 0 ? (
+                <p className="text-sm text-text-secondary">Aucune lampe dans cette pièce.</p>
+              ) : (
+                <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {roomLights.map((light) => (
+                    <LightCard key={light.id} light={light} />
+                  ))}
+                </div>
+              )}
+            </section>
+
             {/* Stats row */}
             <div className="grid grid-cols-3 gap-3">
               <div className="bg-bg-card rounded-2xl p-4">
@@ -159,41 +195,7 @@ export default function RoomDetail() {
                 <p className="text-xs text-text-secondary mt-0.5">Lum. moy.</p>
               </div>
             </div>
-
-            {/* Lights grid */}
-            <section>
-              <div className="flex items-center gap-2 mb-4">
-                <Lightbulb size={16} className="text-accent-orange" />
-                <h2 className="font-bold text-base text-white">Lampes</h2>
-              </div>
-              {roomLights.length === 0 ? (
-                <p className="text-sm text-text-secondary">Aucune lampe dans cette pièce.</p>
-              ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                  {roomLights.map((light) => (
-                    <LightCard key={light.id} light={light} />
-                  ))}
-                </div>
-              )}
-            </section>
           </div>
-
-          {/* Right — Scenes */}
-          <aside className="w-64 shrink-0 flex flex-col gap-4">
-            <div className="flex items-center gap-2">
-              <Sparkles size={16} className="text-accent-purple" />
-              <h2 className="font-bold text-base text-white">Scènes</h2>
-            </div>
-            {roomScenes.length === 0 ? (
-              <p className="text-sm text-text-secondary">Aucune scène pour cette pièce.</p>
-            ) : (
-              <div className="flex flex-col gap-2">
-                {roomScenes.map((scene) => (
-                  <SceneCard key={scene.id} scene={scene} group={group} />
-                ))}
-              </div>
-            )}
-          </aside>
         </div>
       </div>
     </div>

@@ -29,21 +29,36 @@ body {
   background: #888899;
 }
 
-/* Slider styles */
+/* Slider styles : zone tactile de 44 px, piste remplie via --fill / --track */
 input[type='range'] {
   -webkit-appearance: none;
   appearance: none;
-  height: 6px;
-  border-radius: 3px;
+  height: 44px;
+  background: transparent;
   outline: none;
   cursor: pointer;
+  --fill: 0%;
+  --track: #ffb347;
+}
+
+input[type='range']::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--track) var(--fill), #2e2e3f var(--fill));
+}
+
+input[type='range']::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--track) var(--fill), #2e2e3f var(--fill));
 }
 
 input[type='range']::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 16px;
-  height: 16px;
+  width: 24px;
+  height: 24px;
+  margin-top: -9px;
   border-radius: 50%;
   background: #ffb347;
   cursor: pointer;
@@ -51,8 +66,8 @@ input[type='range']::-webkit-slider-thumb {
 }
 
 input[type='range']::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: #ffb347;
   cursor: pointer;
@@ -60,7 +75,55 @@ input[type='range']::-moz-range-thumb {
   box-shadow: 0 0 8px rgba(255, 179, 71, 0.6);
 }
 
+input[type='range']:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+input[type='range']:disabled {
+  cursor: not-allowed;
+}
+
 /* Transitions */
 .transition-all {
   transition: all 0.2s ease;
+}
+
+/* Accueil : empilé sur téléphone (pièces, scènes, stats, lampes), grille sur ordinateur */
+.dashboard-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 18rem;
+    grid-template-areas:
+      'stats stats'
+      'rooms scenes'
+      'lights scenes';
+    grid-template-rows: auto auto 1fr;
+    gap: 1.5rem;
+    align-items: start;
+  }
+}
+
+/* Champs de formulaire : jamais plus larges que l'écran ; 44 px et 16 px sur téléphone (pas de zoom iOS) */
+select,
+input[type='text'],
+input[type='number'],
+input[type='password'] {
+  max-width: 100%;
+}
+
+@media (max-width: 767px) {
+  select,
+  input[type='text'],
+  input[type='number'],
+  input[type='password'] {
+    min-height: 44px;
+    font-size: 16px !important;
+  }
 }

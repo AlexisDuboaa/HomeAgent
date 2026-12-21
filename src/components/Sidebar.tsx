@@ -12,7 +12,7 @@ const navItems = [
 
 export default function Sidebar() {
   return (
-    <aside className="flex flex-col w-60 min-h-screen bg-bg-sidebar shrink-0">
+    <aside className="hidden md:flex flex-col w-60 min-h-screen bg-bg-sidebar shrink-0">
       {/* Logo */}
       <div className="flex items-center gap-3 px-6 h-[72px]">
         <div className="w-8 h-8 rounded-full bg-gradient-to-br from-accent-orange to-accent-orange-dark flex items-center justify-center shrink-0">

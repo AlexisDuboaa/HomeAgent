@@ -1,8 +1,9 @@
-import { useState } from 'react'
 import { Lightbulb } from 'lucide-react'
 import type { HueLight } from '../types/hue'
 import { useHue } from '../context/HueContext'
 import { briToPercent, hueStateToColor } from '../api/hue'
+import Switch from './Switch'
+import BrightnessSlider from './BrightnessSlider'
 
 interface Props {
   light: HueLight
@@ -10,36 +11,24 @@ interface Props {
 
 export default function LightCard({ light }: Props) {
   const { toggleLight, setLightBrightness } = useHue()
-  const [localBri, setLocalBri] = useState(briToPercent(light.state.bri))
   const color = hueStateToColor(light)
   const isOn = light.state.on && light.state.reachable
-
-  const handleToggle = () => {
-    toggleLight(light.id, !light.state.on)
-  }
-
-  const handleBrightnessChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = Number(e.target.value)
-    setLocalBri(val)
-  }
-
-  const handleBrightnessCommit = (e: React.SyntheticEvent<HTMLInputElement>) => {
-    const val = Number(e.currentTarget.value)
-    setLightBrightness(light.id, val)
-  }
+  const bri = briToPercent(light.state.bri)
 
   if (!light.state.reachable) {
     return (
-      <div className="relative bg-bg-card rounded-3xl p-5 flex flex-col gap-3 opacity-40 w-[200px] shrink-0">
-        <div className="flex items-center justify-between">
-          <Lightbulb size={28} className="text-text-muted" />
-          <span className="text-xs text-text-muted bg-white/5 px-2 py-0.5 rounded-full">
+      <div className="relative bg-bg-card rounded-3xl p-5 flex flex-col gap-3 w-full opacity-60">
+        <div className="flex items-center justify-between gap-2">
+          <Lightbulb size={28} className="text-text-muted" aria-hidden="true" />
+          <span className="text-xs text-text-secondary bg-white/10 px-2 py-0.5 rounded-full">
             Hors ligne
           </span>
         </div>
-        <div className="mt-3">
-          <p className="font-bold text-white">{light.name}</p>
-          <p className="text-xs text-text-secondary mt-0.5">{light.roomName || 'Non assigné'}</p>
+        <div className="mt-3 min-w-0">
+          <p className="font-bold text-white break-words line-clamp-2">{light.name}</p>
+          <p className="text-xs text-text-secondary mt-0.5 break-words">
+            {light.roomName || 'Non assigné'}
+          </p>
         </div>
       </div>
     )
@@ -47,7 +36,7 @@ export default function LightCard({ light }: Props) {
 
   return (
     <div
-      className="relative rounded-3xl p-5 flex flex-col gap-3 w-[200px] shrink-0 transition-all"
+      className="relative rounded-3xl p-5 flex flex-col gap-3 w-full transition-all"
       style={{
         background: '#1C1C2A',
         boxShadow: isOn
@@ -71,52 +60,41 @@ export default function LightCard({ light }: Props) {
           className="w-8 h-8 rounded-xl flex items-center justify-center"
           style={{ background: isOn ? `${color}30` : '#2E2E3F' }}
         >
-          <Lightbulb size={18} style={{ color: isOn ? color : '#555566' }} />
+          <Lightbulb size={18} style={{ color: isOn ? color : '#555566' }} aria-hidden="true" />
         </div>
 
-        {/* Toggle */}
-        <button
-          onClick={handleToggle}
-          className="relative w-11 h-6 rounded-full transition-all"
-          style={{ background: isOn ? color : '#2E2E3F' }}
-        >
-          <span
-            className="absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all"
-            style={{ left: isOn ? 'calc(100% - 20px)' : '4px' }}
-          />
-        </button>
+        <Switch
+          checked={isOn}
+          onChange={(next) => toggleLight(light.id, next)}
+          label={`Lampe ${light.name}`}
+          color={color}
+        />
       </div>
 
       {/* Info */}
-      <div className="mt-1">
-        <p className="font-bold text-white text-[15px] leading-tight">{light.name}</p>
-        <p className="text-xs text-text-secondary mt-0.5">{light.roomName || 'Non assigné'}</p>
+      <div className="mt-1 relative min-w-0">
+        <p className="font-bold text-white text-[15px] leading-tight break-words line-clamp-2">
+          {light.name}
+        </p>
+        <p className="text-xs text-text-secondary mt-0.5 break-words">
+          {light.roomName || 'Non assigné'}
+        </p>
       </div>
 
       {/* Brightness */}
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col relative">
         <div className="flex items-center justify-between">
-          <span className="text-xs text-text-secondary">Luminosité</span>
-          <span className="text-xs font-semibold" style={{ color: isOn ? color : '#555566' }}>
-            {localBri}%
+          <span className="text-xs text-text-secondary">{isOn ? 'Allumée' : 'Éteinte'}</span>
+          <span className="text-xs font-semibold" style={{ color: isOn ? color : '#888899' }}>
+            {isOn ? `${bri} %` : '—'}
           </span>
         </div>
-        <input
-          type="range"
-          min={0}
-          max={100}
-          value={isOn ? localBri : 0}
+        <BrightnessSlider
+          value={isOn ? bri : 0}
           disabled={!isOn}
-          onChange={handleBrightnessChange}
-          onMouseUp={handleBrightnessCommit}
-          onTouchEnd={handleBrightnessCommit}
-          className="w-full"
-          style={{
-            background: isOn
-              ? `linear-gradient(to right, ${color} ${localBri}%, #2E2E3F ${localBri}%)`
-              : '#2E2E3F',
-            opacity: isOn ? 1 : 0.4,
-          }}
+          label={`Luminosité ${light.name}`}
+          color={color}
+          onCommit={(val) => setLightBrightness(light.id, val)}
         />
       </div>
     </div>
