@@ -56,13 +56,13 @@ export default function Settings() {
   }
 
   return (
-    <div className="flex flex-col h-full overflow-hidden">
-      <header className="px-8 pt-8 pb-6 shrink-0">
+    <div className="flex flex-col md:h-full md:overflow-hidden">
+      <header className="px-4 md:px-8 pt-8 pb-6 shrink-0">
         <h1 className="text-2xl font-bold text-white">Paramètres</h1>
         <p className="text-sm text-text-secondary mt-1">Configuration du bridge Hue</p>
       </header>
 
-      <div className="flex-1 overflow-y-auto px-8 pb-8 flex flex-col gap-6 max-w-lg">
+      <div className="md:flex-1 md:overflow-y-auto px-4 md:px-8 pb-8 flex flex-col gap-6 max-w-lg">
         {/* Bridge config */}
         <section className="bg-bg-card rounded-2xl p-6 flex flex-col gap-5">
           <div className="flex items-center gap-3">

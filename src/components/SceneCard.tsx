@@ -44,7 +44,9 @@ export default function SceneCard({ scene, group }: Props) {
   return (
     <button
       onClick={handleActivate}
-      className="flex items-center gap-3 w-full bg-bg-card hover:bg-bg-hover rounded-2xl p-4 transition-all text-left group"
+      type="button"
+      aria-label={group ? `Activer la scène ${scene.name} dans ${group.name}` : `Activer la scène ${scene.name}`}
+      className="flex items-center gap-3 w-full min-h-[56px] bg-bg-card hover:bg-bg-hover rounded-2xl p-4 transition-all text-left group focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-orange"
     >
       <div
         className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-all group-hover:scale-110"
@@ -53,8 +55,8 @@ export default function SceneCard({ scene, group }: Props) {
         <Sparkles size={16} style={{ color }} />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-white truncate">{scene.name}</p>
-        {group && <p className="text-xs text-text-secondary mt-0.5">{group.name}</p>}
+        <p className="text-sm font-semibold text-white line-clamp-2 break-words">{scene.name}</p>
+        {group && <p className="text-xs text-text-secondary mt-0.5 line-clamp-1 break-words">{group.name}</p>}
       </div>
       <div className="w-2 h-2 rounded-full shrink-0" style={{ background: color }} />
     </button>
